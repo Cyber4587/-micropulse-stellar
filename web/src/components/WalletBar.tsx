@@ -238,6 +238,23 @@ export function WalletBar({
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
+              <div className="flex items-center gap-1">
+                {["1", "5"].map((preset) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    disabled={vaultBusy !== null}
+                    onClick={() => setDepositXlm(preset)}
+                    className={`rounded-md border px-2 py-1 font-mono text-[11px] transition ${
+                      depositXlm === preset
+                        ? "border-cyan-500/50 bg-cyan-500/15 text-cyan-300"
+                        : "border-zinc-800 bg-zinc-950 text-zinc-400 hover:text-zinc-200"
+                    }`}
+                  >
+                    {preset} XLM
+                  </button>
+                ))}
+              </div>
               <div className="flex items-center overflow-hidden rounded-lg border border-zinc-700 bg-zinc-950">
                 <input
                   type="number"

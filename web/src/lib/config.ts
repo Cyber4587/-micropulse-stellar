@@ -84,6 +84,6 @@ export const BUILTIN_SERVICES: MeteredServiceMeta[] = [
     endpoint: "/api/services/acct_scan",
     inputLabel: "Stellar Testnet Account Address (G...)",
     inputPlaceholder: "G...",
-    sampleInput: "",
+    sampleInput: "GB5YZN4SM72CG373ASYFFXD26H33OWWT33P2AZXKZRK35E5SHGA5UAHX",
   },
 ];

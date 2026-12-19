@@ -7,6 +7,7 @@ import {
   ArrowDownToLine,
   Server,
   ExternalLink,
+  ArrowRight,
 } from "lucide-react";
 import {
   ConnectedWallet,
@@ -21,6 +22,8 @@ interface ProviderStudioTabProps {
   wallet: ConnectedWallet | null;
   balances: WalletBalances | null;
   services: OnChainService[];
+  onEnsureWallet: () => Promise<ConnectedWallet>;
+  onTestService: (serviceId: string) => void;
   onRefresh: () => Promise<void>;
   onTxSuccess: (label: string, txHash: string) => void;
 }
@@ -29,6 +32,8 @@ export function ProviderStudioTab({
   wallet,
   balances,
   services,
+  onEnsureWallet,
+  onTestService,
   onRefresh,
   onTxSuccess,
 }: ProviderStudioTabProps) {
@@ -36,14 +41,11 @@ export function ProviderStudioTab({
   const [name, setName] = useState("Custom Sentiment API");
   const [priceXlm, setPriceXlm] = useState("0.02");
   const [busy, setBusy] = useState<"register" | "withdraw" | null>(null);
+  const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!wallet) {
-      setError("Connect a wallet first to register a service on-chain.");
-      return;
-    }
     const cleanId = serviceId.trim().toLowerCase();
     if (!/^[a-z0-9_]{2,12}$/.test(cleanId)) {
       setError(
@@ -60,8 +62,14 @@ export function ProviderStudioTab({
     setError(null);
     setBusy("register");
     try {
+      let activeWallet = wallet;
+      if (!activeWallet) {
+        setStatusMsg("Creating & funding 1-Click Testnet Wallet via Friendbot...");
+        activeWallet = await onEnsureWallet();
+      }
+      setStatusMsg(`Submitting register_service("${cleanId}") to Stellar Testnet...`);
       const txHash = await registerOnChainService(
-        wallet,
+        activeWallet,
         cleanId,
         name.trim() || cleanId,
         xlmToStroops(price)
@@ -74,6 +82,7 @@ export function ProviderStudioTab({
       );
     } finally {
       setBusy(null);
+      setStatusMsg(null);
     }
   };
 
@@ -81,6 +90,7 @@ export function ProviderStudioTab({
     if (!wallet) return;
     setError(null);
     setBusy("withdraw");
+    setStatusMsg("Submitting withdraw_earnings() to Stellar Testnet...");
     try {
       const txHash = await withdrawProviderEarnings(wallet);
       onTxSuccess("Withdrew provider earnings to wallet", txHash);
@@ -89,6 +99,7 @@ export function ProviderStudioTab({
       setError(err instanceof Error ? err.message : "Withdrawal failed.");
     } finally {
       setBusy(null);
+      setStatusMsg(null);
     }
   };
 
@@ -107,8 +118,8 @@ export function ProviderStudioTab({
           </h2>
           <p className="mt-1 text-xs text-zinc-400">
             Calls <code className="text-cyan-300">register_service()</code> on
-            the Soroban MicroPulseVault contract. Once registered, your service
-            is immediately callable in the 402 Playground.
+            the Soroban MicroPulseVault contract. No wallet yet? Clicking below
+            auto-creates a funded Testnet Demo Wallet.
           </p>
 
           <div className="mt-4 space-y-3">
@@ -155,7 +166,7 @@ export function ProviderStudioTab({
 
           <button
             type="submit"
-            disabled={busy !== null || !wallet}
+            disabled={busy !== null}
             className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-cyan-500 px-4 py-2.5 text-xs font-semibold text-zinc-950 transition hover:bg-cyan-400 disabled:opacity-40"
           >
             {busy === "register" ? (
@@ -165,6 +176,13 @@ export function ProviderStudioTab({
             )}
             Register Service on Stellar Testnet
           </button>
+
+          {statusMsg && (
+            <div className="mt-3 flex items-center gap-2 rounded-lg border border-cyan-500/30 bg-cyan-500/10 px-3 py-2 text-xs text-cyan-200">
+              <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" />
+              <span>{statusMsg}</span>
+            </div>
+          )}
 
           {error && (
             <div className="mt-3 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-300">
@@ -214,9 +232,7 @@ export function ProviderStudioTab({
                 On-Chain Service Registry ({services.length})
               </h2>
             </div>
-            <span className="text-xs text-zinc-400">
-              Live from Soroban RPC
-            </span>
+            <span className="text-xs text-zinc-400">Live from Soroban RPC</span>
           </div>
 
           {services.length === 0 ? (
@@ -233,6 +249,7 @@ export function ProviderStudioTab({
                     <th className="pb-2.5 font-medium">Calls</th>
                     <th className="pb-2.5 font-medium">Earned</th>
                     <th className="pb-2.5 font-medium">Provider</th>
+                    <th className="pb-2.5 text-right font-medium">Action</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-zinc-800/70">
@@ -255,7 +272,7 @@ export function ProviderStudioTab({
                       <td className="py-3 pr-3 font-mono text-emerald-300">
                         {stroopsToXlm(svc.totalEarned)} XLM
                       </td>
-                      <td className="py-3 font-mono text-zinc-400">
+                      <td className="py-3 pr-3 font-mono text-zinc-400">
                         <a
                           href={accountExplorerUrl(svc.provider)}
                           target="_blank"
@@ -265,6 +282,16 @@ export function ProviderStudioTab({
                           {svc.provider.slice(0, 5)}...{svc.provider.slice(-4)}
                           <ExternalLink className="h-3 w-3" />
                         </a>
+                      </td>
+                      <td className="py-3 text-right">
+                        <button
+                          type="button"
+                          onClick={() => onTestService(svc.id)}
+                          className="inline-flex items-center gap-1 rounded-md border border-cyan-500/30 bg-cyan-500/10 px-2.5 py-1 text-[11px] font-medium text-cyan-300 transition hover:bg-cyan-500/20"
+                        >
+                          Test
+                          <ArrowRight className="h-3 w-3" />
+                        </button>
                       </td>
                     </tr>
                   ))}

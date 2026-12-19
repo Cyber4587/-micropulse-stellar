@@ -3,11 +3,13 @@
 import { useState, useEffect, useCallback } from "react";
 import {
   Activity,
+  CheckCircle2,
   Code2,
   ExternalLink,
   Layers,
   RefreshCw,
   Server,
+  X,
   Zap,
 } from "lucide-react";
 import { WalletBar } from "@/components/WalletBar";
@@ -36,6 +38,9 @@ export default function HomePage() {
   const [activeTab, setActiveTab] = useState<"playground" | "provider" | "sdk">(
     "playground"
   );
+  const [selectedServiceId, setSelectedServiceId] = useState<string | null>(
+    null
+  );
   const [wallet, setWallet] = useState<ConnectedWallet | null>(null);
   const [balances, setBalances] = useState<WalletBalances | null>(null);
   const [connecting, setConnecting] = useState(false);
@@ -49,6 +54,7 @@ export default function HomePage() {
   const [services, setServices] = useState<OnChainService[]>([]);
   const [loadingProtocol, setLoadingProtocol] = useState(true);
   const [recentTxs, setRecentTxs] = useState<SessionTx[]>([]);
+  const [toast, setToast] = useState<SessionTx | null>(null);
 
   const loadProtocol = useCallback(async () => {
     setLoadingProtocol(true);
@@ -88,19 +94,26 @@ export default function HomePage() {
     void fetchWalletBalances(wallet.address).then(setBalances).catch(() => {});
   }, [wallet]);
 
-  const handleConnectDemo = async () => {
+  const handleConnectDemo = async (): Promise<ConnectedWallet> => {
     setWalletError(null);
     setConnecting(true);
     try {
       const w = await createDemoTestnetWallet();
       setWallet(w);
+      return w;
     } catch (err) {
-      setWalletError(
-        err instanceof Error ? err.message : "Failed to create demo wallet."
-      );
+      const msg =
+        err instanceof Error ? err.message : "Failed to create demo wallet.";
+      setWalletError(msg);
+      throw err;
     } finally {
       setConnecting(false);
     }
+  };
+
+  const ensureWallet = async (): Promise<ConnectedWallet> => {
+    if (wallet) return wallet;
+    return handleConnectDemo();
   };
 
   const handleConnectFreighter = async () => {
@@ -125,10 +138,18 @@ export default function HomePage() {
   };
 
   const handleTxSuccess = (label: string, txHash: string) => {
-    setRecentTxs((prev) => [
-      { label, txHash, at: new Date().toLocaleTimeString() },
-      ...prev.slice(0, 9),
-    ]);
+    const entry: SessionTx = {
+      label,
+      txHash,
+      at: new Date().toLocaleTimeString(),
+    };
+    setRecentTxs((prev) => [entry, ...prev.slice(0, 9)]);
+    setToast(entry);
+  };
+
+  const handleTestService = (serviceId: string) => {
+    setSelectedServiceId(serviceId);
+    setActiveTab("playground");
   };
 
   return (
@@ -137,7 +158,9 @@ export default function HomePage() {
         wallet={wallet}
         balances={balances}
         connecting={connecting}
-        onConnectDemo={handleConnectDemo}
+        onConnectDemo={async () => {
+          await handleConnectDemo();
+        }}
         onConnectFreighter={handleConnectFreighter}
         onDisconnect={handleDisconnect}
         onRefresh={refreshAll}
@@ -148,6 +171,34 @@ export default function HomePage() {
         {walletError && (
           <div className="mb-6 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-xs text-rose-200">
             {walletError}
+          </div>
+        )}
+
+        {toast && (
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-500/35 bg-emerald-500/10 px-4 py-3 text-xs">
+            <div className="flex items-center gap-2 text-emerald-200">
+              <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
+              <span className="font-medium">{toast.label}</span>
+            </div>
+            <div className="flex items-center gap-3">
+              <a
+                href={txExplorerUrl(toast.txHash)}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 font-mono text-emerald-300 underline decoration-emerald-500/50 hover:text-emerald-200"
+              >
+                View on Stellar Expert
+                <ExternalLink className="h-3 w-3" />
+              </a>
+              <button
+                type="button"
+                onClick={() => setToast(null)}
+                aria-label="Dismiss notification"
+                className="text-emerald-300/70 hover:text-emerald-200"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
           </div>
         )}
 
@@ -256,7 +307,8 @@ export default function HomePage() {
             wallet={wallet}
             balances={balances}
             onChainServices={services}
-            onConnectDemo={handleConnectDemo}
+            selectedServiceId={selectedServiceId}
+            onEnsureWallet={ensureWallet}
             onRefresh={refreshAll}
             onTxSuccess={handleTxSuccess}
           />
@@ -267,6 +319,8 @@ export default function HomePage() {
             wallet={wallet}
             balances={balances}
             services={services}
+            onEnsureWallet={ensureWallet}
+            onTestService={handleTestService}
             onRefresh={refreshAll}
             onTxSuccess={handleTxSuccess}
           />

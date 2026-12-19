@@ -67,7 +67,8 @@ export function clearSavedDemoWallet(): void {
 }
 
 /**
- * Generates a fresh Stellar Testnet keypair and funds it via Friendbot (10,000 XLM).
+ * Generates a fresh Stellar Testnet keypair and funds it via Friendbot (10,000 XLM)
+ * with automatic retry for Testnet reliability.
  * Stored only in sessionStorage for zero-friction hackathon testing.
  */
 export async function createDemoTestnetWallet(): Promise<ConnectedWallet> {
@@ -75,12 +76,27 @@ export async function createDemoTestnetWallet(): Promise<ConnectedWallet> {
   const publicKey = kp.publicKey();
   const secretKey = kp.secret();
 
-  const res = await fetch(
-    `${STELLAR_CONFIG.friendbotUrl}?addr=${encodeURIComponent(publicKey)}`
-  );
-  if (!res.ok) {
+  let lastErr: Error | null = null;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const res = await fetch(
+        `${STELLAR_CONFIG.friendbotUrl}?addr=${encodeURIComponent(publicKey)}`
+      );
+      if (res.ok) {
+        lastErr = null;
+        break;
+      }
+      lastErr = new Error(`Friendbot returned HTTP ${res.status}`);
+    } catch (err) {
+      lastErr =
+        err instanceof Error ? err : new Error("Network error calling Friendbot");
+    }
+    await new Promise((r) => setTimeout(r, 1200 * (attempt + 1)));
+  }
+
+  if (lastErr) {
     throw new Error(
-      `Friendbot funding failed (${res.status}). Please retry in a few seconds.`
+      `Friendbot funding failed after retries (${lastErr.message}). Please try again.`
     );
   }
 
