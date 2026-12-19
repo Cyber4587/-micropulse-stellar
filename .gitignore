@@ -1,0 +1,25 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Next.js
+web/.next/
+web/out/
+web/build/
+
+# Rust / Soroban
+contracts/**/target/
+**/*.rs.bk
+
+# Environment variables (never commit secrets)
+.env
+.env.local
+.env.*.local
+web/.env
+web/.env.local
+
+# Logs & OS
+*.log
+.DS_Store
+Thumbs.db
