@@ -140,6 +140,20 @@ curl -X POST ${baseUrl}/api/services/ai_sum \\
                 {STELLAR_CONFIG.sorobanRpcUrl}
               </dd>
             </div>
+            <div>
+              <dt className="text-zinc-400">Agentic Discovery (OpenAPI + CAIP-2)</dt>
+              <dd className="mt-0.5">
+                <a
+                  href="/api/openapi.json"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 font-mono text-cyan-400 hover:text-cyan-300"
+                >
+                  /api/openapi.json (stellar:testnet)
+                  <ExternalLink className="h-3 w-3" />
+                </a>
+              </dd>
+            </div>
           </dl>
         </div>
 
