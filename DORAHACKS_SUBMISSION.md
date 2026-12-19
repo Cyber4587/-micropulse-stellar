@@ -11,7 +11,7 @@ HTTP 402 pay-per-use micropayments for indie APIs & AI agents, settled in ~5 sec
 
 ## Links to Fill In After Push / Deploy
 - **GitHub Repository:** `https://github.com/Cyber4587/-micropulse-stellar`
-- **Live Demo (Vercel):** `https://<YOUR_VERCEL_APP>.vercel.app`
+- **Live Demo (Vercel):** `https://micropulse-stellar.vercel.app`
 - **Stellar Testnet Contract:** `https://stellar.expert/explorer/testnet/contract/CAILTOKSSP2NKS3R64JQI3QT2MHPEPTMEF62KSOOSR5BHIYYVJJFLEGR`
 
 ---

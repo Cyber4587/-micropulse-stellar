@@ -1,6 +1,7 @@
 # MicroPulse — HTTP 402 Pay-Per-Use Micropayments on Stellar Soroban
 
-> Built for **Stellar Hacks: Full Orbit** (December 2026)
+> Built for **Stellar Hacks: Full Orbit** (December 2026)  
+> **Live Demo:** [https://micropulse-stellar.vercel.app](https://micropulse-stellar.vercel.app)
 
 **MicroPulse** is a working **HTTP 402 ("Payment Required") micropayment protocol** for indie APIs and AI agents powered by **Stellar Soroban**.
 
