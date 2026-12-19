@@ -108,7 +108,7 @@ export function ProviderStudioTab({
   return (
     <div className="grid gap-6 lg:grid-cols-12">
       {/* Left: Register & Withdraw */}
-      <div className="space-y-5 lg:col-span-5">
+      <div className="min-w-0 space-y-5 lg:col-span-5">
         <form
           onSubmit={handleRegister}
           className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-5"
@@ -242,7 +242,7 @@ export function ProviderStudioTab({
       </div>
 
       {/* Right: On-Chain Service Registry */}
-      <div className="lg:col-span-7">
+      <div className="min-w-0 lg:col-span-7">
         <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-5">
           <div className="mb-4 flex items-center justify-between">
             <div className="flex items-center gap-2">

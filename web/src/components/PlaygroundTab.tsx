@@ -483,7 +483,7 @@ export function PlaygroundTab({
 
       <div className="grid gap-6 lg:grid-cols-12">
         {/* Left: Request Builder */}
-        <div className="space-y-5 lg:col-span-6">
+        <div className="min-w-0 space-y-5 lg:col-span-6">
           <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-5">
             <div className="mb-3 flex items-center justify-between">
               <h2 className="text-sm font-semibold text-zinc-100">
@@ -668,7 +668,7 @@ export function PlaygroundTab({
         </div>
 
         {/* Right: Output & On-Chain Proof */}
-        <div className="lg:col-span-6">
+        <div className="min-w-0 lg:col-span-6">
           <div className="flex h-full flex-col rounded-xl border border-zinc-800 bg-zinc-900/60 p-5">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-sm font-semibold text-zinc-100">

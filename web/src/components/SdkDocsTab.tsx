@@ -49,7 +49,7 @@ curl -X POST ${baseUrl}/api/services/ai_sum \\
 
   return (
     <div className="grid gap-6 lg:grid-cols-12">
-      <div className="space-y-5 lg:col-span-7">
+      <div className="min-w-0 space-y-5 lg:col-span-7">
         <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-5">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="text-sm font-semibold text-zinc-100">
@@ -100,7 +100,7 @@ curl -X POST ${baseUrl}/api/services/ai_sum \\
         </div>
       </div>
 
-      <div className="space-y-5 lg:col-span-5">
+      <div className="min-w-0 space-y-5 lg:col-span-5">
         <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-5">
           <h2 className="text-sm font-semibold text-zinc-100">
             On-Chain Deployment Details
