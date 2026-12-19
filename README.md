@@ -1,7 +1,8 @@
 # MicroPulse — HTTP 402 Pay-Per-Use Micropayments on Stellar Soroban
 
 > Built for **Stellar Hacks: Full Orbit** (December 2026)  
-> **Live Demo:** [https://micropulse-stellar.vercel.app](https://micropulse-stellar.vercel.app)
+> **Live Demo:** [https://micropulse-stellar.vercel.app](https://micropulse-stellar.vercel.app)  
+> **Demo Video:** [https://youtu.be/AqP2pZCAlIk](https://youtu.be/AqP2pZCAlIk)
 
 ![MicroPulse Cover](submission-images/00-cover-thumbnail.png)
 
