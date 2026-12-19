@@ -83,6 +83,15 @@ export default function HomePage() {
     const saved = loadSavedDemoWallet();
     if (saved) {
       setWallet(saved);
+    } else {
+      // Auto-provision a free Friendbot Testnet wallet on first visit so the app is ready immediately
+      setConnecting(true);
+      void createDemoTestnetWallet()
+        .then((w) => setWallet(w))
+        .catch(() => {
+          // User can still click the button manually if Friendbot was momentarily busy
+        })
+        .finally(() => setConnecting(false));
     }
   }, [loadProtocol]);
 

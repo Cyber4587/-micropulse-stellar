@@ -114,13 +114,32 @@ export function ProviderStudioTab({
           className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-5"
         >
           <h2 className="text-sm font-semibold text-zinc-100">
-            Register a Metered API Service On-Chain
+            Launch Your Own Paid API On-Chain
           </h2>
           <p className="mt-1 text-xs text-zinc-400">
-            Calls <code className="text-cyan-300">register_service()</code> on
-            the Soroban MicroPulseVault contract. No wallet yet? Clicking below
-            auto-creates a funded Testnet Demo Wallet.
+            Pick a quick template below or enter your own details.
           </p>
+
+          <div className="mt-3 flex flex-wrap gap-1.5">
+            {[
+              { id: "weather_api", name: "Weather Oracle API", price: "0.005" },
+              { id: "sent_ai", name: "Sentiment AI API", price: "0.02" },
+              { id: "fx_feed", name: "Live FX Price Feed", price: "0.01" },
+            ].map((tpl) => (
+              <button
+                key={tpl.id}
+                type="button"
+                onClick={() => {
+                  setServiceId(tpl.id);
+                  setName(tpl.name);
+                  setPriceXlm(tpl.price);
+                }}
+                className="rounded-md border border-zinc-800 bg-zinc-950 px-2 py-1 text-[11px] text-zinc-300 hover:border-cyan-500/40 hover:text-cyan-300"
+              >
+                {tpl.name} ({tpl.price} XLM)
+              </button>
+            ))}
+          </div>
 
           <div className="mt-4 space-y-3">
             <div>

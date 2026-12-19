@@ -8,10 +8,9 @@ import {
   Loader2,
   ExternalLink,
   Sparkles,
-  RotateCcw,
-  Rocket,
   Code,
   LayoutGrid,
+  Wand2,
 } from "lucide-react";
 import {
   BUILTIN_SERVICES,
@@ -41,11 +40,42 @@ interface PlaygroundResult {
   elapsedMs: number;
 }
 
+const QUICK_SAMPLES: Record<string, Array<{ label: string; value: string }>> = {
+  ai_sum: [
+    {
+      label: "Stellar & HTTP 402",
+      value: BUILTIN_SERVICES[0].sampleInput,
+    },
+    {
+      label: "AI Agent Economy",
+      value:
+        "Autonomous AI agents need to call external APIs, search live data, and pay for compute without human credit card approvals. Traditional payment networks charge a 30-cent fixed fee, which blocks micro-transactions under a dollar. With Stellar Soroban, an AI agent can hold a small prepaid balance and settle 0.01 XLM per API request in five seconds with full on-chain auditability.",
+    },
+  ],
+  json_ext: [
+    {
+      label: "Sample Invoice",
+      value: BUILTIN_SERVICES[1].sampleInput,
+    },
+    {
+      label: "Team Payout Note",
+      value:
+        "Payout #INV-99 due 2026-12-29: send 120 XLM ($18.00) to GB5YZN4SM72CG373ASYFFXD26H33OWWT33P2AZXKZRK35E5SHGA5UAHX. Receipt copies to ops@micropulse.dev and https://micropulse-stellar.vercel.app.",
+    },
+  ],
+  acct_scan: [
+    {
+      label: "MicroPulse Treasury",
+      value: "GB5YZN4SM72CG373ASYFFXD26H33OWWT33P2AZXKZRK35E5SHGA5UAHX",
+    },
+  ],
+};
+
 const PIPELINE_STEPS: Array<{ key: PipelineStage; label: string }> = [
-  { key: "request", label: "1. Request API" },
-  { key: "challenge_402", label: "2. HTTP 402" },
-  { key: "settling", label: "3. Soroban Tx" },
-  { key: "verifying", label: "4. Verified 200" },
+  { key: "request", label: "1. Call API" },
+  { key: "challenge_402", label: "2. Price Check (402)" },
+  { key: "settling", label: "3. Auto-Pay (~5s)" },
+  { key: "verifying", label: "4. Unlocked (200)" },
 ];
 
 function stageRank(stage: PipelineStage): number {
@@ -75,35 +105,39 @@ function FormattedApiOutput({ body }: { body: unknown }) {
 
   const serviceName = String(res.service || "");
 
-  // AI Text Summarizer card
   if (serviceName === "AI Text Summarizer") {
     const summary = String(res.summary || "");
-    const keywords = (res.topKeywords as Array<{ word: string; count: number }>) || [];
+    const keywords =
+      (res.topKeywords as Array<{ word: string; count: number }>) || [];
     const metrics = (res.metrics as Record<string, string | number>) || {};
     return (
       <div className="space-y-3 rounded-lg border border-zinc-800 bg-zinc-950/90 p-4 text-xs">
-        <div className="font-semibold text-cyan-300">Extractive Summary</div>
-        <p className="leading-relaxed text-zinc-100">{summary}</p>
+        <div className="font-semibold text-cyan-300">Summary Result</div>
+        <p className="text-sm leading-relaxed text-zinc-100">{summary}</p>
         <div className="flex flex-wrap gap-2 pt-1">
           <span className="rounded-md bg-zinc-900 px-2 py-1 text-[11px] text-zinc-300 ring-1 ring-zinc-800">
-            Compression: <strong className="text-emerald-300">{String(metrics.compressionRatio ?? "-")}</strong>
+            Shorter by{" "}
+            <strong className="text-emerald-300">
+              {String(metrics.compressionRatio ?? "-")}
+            </strong>
           </span>
           <span className="rounded-md bg-zinc-900 px-2 py-1 text-[11px] text-zinc-300 ring-1 ring-zinc-800">
-            Words: {String(metrics.originalWords ?? 0)} → {String(metrics.summaryWords ?? 0)}
+            {String(metrics.originalWords ?? 0)} →{" "}
+            {String(metrics.summaryWords ?? 0)} words
           </span>
           <span className="rounded-md bg-zinc-900 px-2 py-1 text-[11px] text-zinc-300 ring-1 ring-zinc-800">
-            Read time: ~{String(metrics.estimatedReadingSeconds ?? 0)}s
+            ~{String(metrics.estimatedReadingSeconds ?? 0)}s read
           </span>
         </div>
         {keywords.length > 0 && (
           <div className="flex flex-wrap items-center gap-1.5 pt-1">
-            <span className="text-[11px] text-zinc-500">Keywords:</span>
+            <span className="text-[11px] text-zinc-500">Top topics:</span>
             {keywords.map((k) => (
               <span
                 key={k.word}
                 className="rounded-full bg-cyan-500/15 px-2 py-0.5 text-[11px] text-cyan-200 ring-1 ring-cyan-500/30"
               >
-                {k.word} ({k.count})
+                {k.word}
               </span>
             ))}
           </div>
@@ -112,24 +146,30 @@ function FormattedApiOutput({ body }: { body: unknown }) {
     );
   }
 
-  // Structured JSON Extractor card
   if (serviceName === "Structured JSON Extractor") {
     const extracted = (res.extracted as Record<string, string[]>) || {};
-    const entries = Object.entries(extracted).filter(([, vals]) => vals.length > 0);
+    const entries = Object.entries(extracted).filter(
+      ([, vals]) => vals.length > 0
+    );
     return (
       <div className="space-y-3 rounded-lg border border-zinc-800 bg-zinc-950/90 p-4 text-xs">
         <div className="flex items-center justify-between">
-          <span className="font-semibold text-cyan-300">Extracted Entities</span>
+          <span className="font-semibold text-cyan-300">
+            Extracted Data Fields
+          </span>
           <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] text-emerald-300">
-            {String(res.entityCount ?? 0)} found
+            {String(res.entityCount ?? 0)} items found
           </span>
         </div>
         {entries.length === 0 ? (
-          <p className="text-zinc-400">No structured entities detected in input.</p>
+          <p className="text-zinc-400">No structured items detected.</p>
         ) : (
           <div className="grid gap-2.5 sm:grid-cols-2">
             {entries.map(([key, vals]) => (
-              <div key={key} className="rounded-lg border border-zinc-800 bg-zinc-900/60 p-2.5">
+              <div
+                key={key}
+                className="rounded-lg border border-zinc-800 bg-zinc-900/60 p-2.5"
+              >
                 <div className="mb-1 text-[11px] font-medium uppercase tracking-wide text-zinc-400">
                   {key}
                 </div>
@@ -151,7 +191,6 @@ function FormattedApiOutput({ body }: { body: unknown }) {
     );
   }
 
-  // Live Stellar Account Analyzer card
   if (serviceName === "Live Stellar Account Analyzer") {
     const bal = (res.balances as Record<string, string | number>) || {};
     const meta = (res.accountMeta as Record<string, string | number>) || {};
@@ -164,7 +203,9 @@ function FormattedApiOutput({ body }: { body: unknown }) {
     return (
       <div className="space-y-3 rounded-lg border border-zinc-800 bg-zinc-950/90 p-4 text-xs">
         <div className="flex items-center justify-between">
-          <span className="font-semibold text-cyan-300">Live Horizon Account Snapshot</span>
+          <span className="font-semibold text-cyan-300">
+            Live Stellar Account Report
+          </span>
           {typeof res.explorerUrl === "string" && (
             <a
               href={res.explorerUrl}
@@ -198,7 +239,9 @@ function FormattedApiOutput({ body }: { body: unknown }) {
         </div>
         {ops.length > 0 && (
           <div>
-            <div className="mb-1.5 text-[11px] text-zinc-400">Recent Operations</div>
+            <div className="mb-1.5 text-[11px] text-zinc-400">
+              Recent On-Chain Activity
+            </div>
             <div className="space-y-1">
               {ops.map((op) => (
                 <div
@@ -236,7 +279,6 @@ export function PlaygroundTab({
   onTxSuccess,
 }: PlaygroundTabProps) {
   const [selectedId, setSelectedId] = useState<string>(BUILTIN_SERVICES[0].id);
-  const [paymentMode, setPaymentMode] = useState<"vault" | "direct">("direct");
   const [inputText, setInputText] = useState<string>(
     BUILTIN_SERVICES[0].sampleInput
   );
@@ -247,7 +289,6 @@ export function PlaygroundTab({
   const [result, setResult] = useState<PlaygroundResult | null>(null);
   const [viewMode, setViewMode] = useState<"formatted" | "json">("formatted");
 
-  // Sync external service selection (e.g. clicking "Test in Playground" from Provider Studio)
   useEffect(() => {
     if (selectedServiceId && selectedServiceId !== selectedId) {
       handleSelectService(selectedServiceId);
@@ -255,18 +296,16 @@ export function PlaygroundTab({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedServiceId]);
 
-  // Auto-switch to vault mode once user has prepaid vault balance
-  useEffect(() => {
-    if (balances && BigInt(balances.vaultStroops || "0") > BigInt(0)) {
-      setPaymentMode("vault");
-    }
-  }, [balances]);
-
   const builtinMeta = BUILTIN_SERVICES.find((s) => s.id === selectedId);
   const onChainMatch = onChainServices.find((s) => s.id === selectedId);
   const activePriceStroops = onChainMatch
     ? Number(onChainMatch.priceStroops)
     : builtinMeta?.priceStroops ?? 100_000;
+
+  // Smart automatic payment mode: use Prepaid Credits if funded, otherwise atomic wallet pay
+  const hasEnoughCredits =
+    BigInt(balances?.vaultStroops || "0") >= BigInt(activePriceStroops);
+  const autoMode: "vault" | "direct" = hasEnoughCredits ? "vault" : "direct";
 
   const handleSelectService = (id: string) => {
     setSelectedId(id);
@@ -289,7 +328,7 @@ export function PlaygroundTab({
     setError(null);
     setBusy("unpaid");
     setPipelineStage("request");
-    setStatusLine("Sending unpaid POST request without X-MicroPulse-Tx...");
+    setStatusLine("Sending unpaid request to demonstrate HTTP 402 block...");
     const start = performance.now();
     try {
       const res = await fetch(`/api/services/${selectedId}`, {
@@ -323,17 +362,9 @@ export function PlaygroundTab({
       let activeWallet = wallet;
       if (!activeWallet) {
         setPipelineStage("wallet");
-        setStatusLine(
-          "Creating & funding 1-Click Testnet Wallet via Stellar Friendbot..."
-        );
+        setStatusLine("Setting up your free Testnet wallet automatically...");
         activeWallet = await onEnsureWallet();
       }
-
-      const effectiveMode: "vault" | "direct" =
-        paymentMode === "vault" &&
-        BigInt(balances?.vaultStroops || "0") >= BigInt(activePriceStroops)
-          ? "vault"
-          : "direct";
 
       const res = await micropulseFetch(
         `/api/services/${selectedId}`,
@@ -344,7 +375,7 @@ export function PlaygroundTab({
         },
         {
           wallet: activeWallet,
-          paymentMode: effectiveMode,
+          paymentMode: autoMode,
           onStatus: (msg, stage) => {
             setStatusLine(msg);
             setPipelineStage(stage);
@@ -364,16 +395,16 @@ export function PlaygroundTab({
 
       if (res.txHash) {
         onTxSuccess(
-          `Paid ${stroopsToXlm(activePriceStroops)} XLM for ${selectedId} (${
-            res.usedMode === "vault" ? "Vault" : "Direct"
-          })`,
+          `Paid ${stroopsToXlm(activePriceStroops)} XLM for ${
+            builtinMeta?.name || selectedId
+          }`,
           res.txHash
         );
       }
       await onRefresh();
     } catch (err) {
       setPipelineStage("error");
-      setError(err instanceof Error ? err.message : "Auto-pay request failed.");
+      setError(err instanceof Error ? err.message : "Payment failed.");
     } finally {
       setBusy(null);
       setStatusLine(null);
@@ -384,6 +415,13 @@ export function PlaygroundTab({
     (s) => !BUILTIN_SERVICES.some((b) => b.id === s.id)
   );
 
+  const samples = [
+    ...(QUICK_SAMPLES[selectedId] ?? []),
+    ...(selectedId === "acct_scan" && wallet
+      ? [{ label: "My Connected Wallet", value: wallet.address }]
+      : []),
+  ];
+
   const currentRank = stageRank(pipelineStage);
   const hasFormattedView =
     result?.status === 200 &&
@@ -391,45 +429,20 @@ export function PlaygroundTab({
       result.body &&
         typeof result.body === "object" &&
         "result" in result.body &&
-        ["AI Text Summarizer", "Structured JSON Extractor", "Live Stellar Account Analyzer"].includes(
-          String((result.body as { result?: { service?: string } }).result?.service || "")
+        [
+          "AI Text Summarizer",
+          "Structured JSON Extractor",
+          "Live Stellar Account Analyzer",
+        ].includes(
+          String(
+            (result.body as { result?: { service?: string } }).result
+              ?.service || ""
+          )
         )
     );
 
   return (
-    <div className="space-y-6">
-      {/* 1-Click Automated Demo Banner */}
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-cyan-500/30 bg-gradient-to-r from-cyan-500/10 via-zinc-900/80 to-zinc-900/80 px-5 py-4">
-        <div className="flex items-start gap-3">
-          <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-cyan-500/20 text-cyan-300">
-            <Rocket className="h-4 w-4" />
-          </div>
-          <div>
-            <div className="text-sm font-semibold text-white">
-              Zero-Setup 1-Click Live Demo
-            </div>
-            <p className="mt-0.5 text-xs text-zinc-400">
-              Automatically funds a Testnet wallet via Friendbot (if needed), triggers{" "}
-              <code className="text-amber-300">HTTP 402</code>, settles on Stellar Soroban,
-              and verifies the on-chain receipt in one click.
-            </p>
-          </div>
-        </div>
-        <button
-          type="button"
-          disabled={busy !== null}
-          onClick={handleAutoPayRun}
-          className="inline-flex items-center gap-2 rounded-lg bg-cyan-500 px-4 py-2 text-xs font-semibold text-zinc-950 transition hover:bg-cyan-400 disabled:opacity-50"
-        >
-          {busy === "paid" ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin" />
-          ) : (
-            <Sparkles className="h-3.5 w-3.5" />
-          )}
-          Run 1-Click End-to-End Demo
-        </button>
-      </div>
-
+    <div className="space-y-5">
       {/* Live 4-Step Protocol Pipeline */}
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {PIPELINE_STEPS.map((step, i) => {
@@ -474,7 +487,7 @@ export function PlaygroundTab({
           <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-5">
             <div className="mb-3 flex items-center justify-between">
               <h2 className="text-sm font-semibold text-zinc-100">
-                1. Choose a Metered API
+                1. Pick an API
               </h2>
               <span className="font-mono text-xs text-cyan-400">
                 {stroopsToXlm(activePriceStroops)} XLM / call
@@ -504,11 +517,10 @@ export function PlaygroundTab({
                         <span className="text-sm font-medium text-zinc-100">
                           {svc.name}
                         </span>
-                        <code className="rounded bg-zinc-800 px-1.5 py-0.5 text-[11px] text-zinc-300">
-                          {svc.id}
-                        </code>
                       </div>
-                      <p className="mt-1 text-xs text-zinc-400">{svc.tagline}</p>
+                      <p className="mt-0.5 text-xs text-zinc-400">
+                        {svc.tagline}
+                      </p>
                     </div>
                     <div className="ml-3 shrink-0 text-right">
                       <div className="font-mono text-xs font-semibold text-cyan-300">
@@ -516,7 +528,7 @@ export function PlaygroundTab({
                       </div>
                       {chainSvc && (
                         <div className="mt-0.5 text-[11px] text-zinc-500">
-                          {chainSvc.totalCalls} calls
+                          {chainSvc.totalCalls} runs
                         </div>
                       )}
                     </div>
@@ -542,15 +554,12 @@ export function PlaygroundTab({
                         <span className="text-sm font-medium text-zinc-100">
                           {svc.name}
                         </span>
-                        <code className="rounded bg-zinc-800 px-1.5 py-0.5 text-[11px] text-zinc-300">
-                          {svc.id}
-                        </code>
                         <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] text-emerald-300">
                           Custom
                         </span>
                       </div>
-                      <p className="mt-1 text-xs text-zinc-400">
-                        Provider-registered metered endpoint on Soroban
+                      <p className="mt-0.5 text-xs text-zinc-400">
+                        User-created API on Stellar Testnet
                       </p>
                     </div>
                     <div className="ml-3 shrink-0 text-right">
@@ -558,7 +567,7 @@ export function PlaygroundTab({
                         {stroopsToXlm(svc.priceStroops)} XLM
                       </div>
                       <div className="mt-0.5 text-[11px] text-zinc-500">
-                        {svc.totalCalls} calls
+                        {svc.totalCalls} runs
                       </div>
                     </div>
                   </button>
@@ -568,89 +577,79 @@ export function PlaygroundTab({
           </div>
 
           <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-5">
-            <div className="mb-2 flex items-center justify-between">
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
               <label
                 htmlFor="service-input"
                 className="text-sm font-semibold text-zinc-100"
               >
-                2. {builtinMeta?.inputLabel || "Request Payload"}
+                2. {builtinMeta?.inputLabel || "Input"}
               </label>
-              <button
-                type="button"
-                onClick={() => handleSelectService(selectedId)}
-                className="inline-flex items-center gap-1 text-xs text-zinc-400 hover:text-cyan-300"
-              >
-                <RotateCcw className="h-3 w-3" />
-                Load sample
-              </button>
+              {samples.length > 0 && (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {samples.map((s) => (
+                    <button
+                      key={s.label}
+                      type="button"
+                      onClick={() => setInputText(s.value)}
+                      className="inline-flex items-center gap-1 rounded-md border border-zinc-800 bg-zinc-950 px-2 py-0.5 text-[11px] text-zinc-300 hover:border-cyan-500/40 hover:text-cyan-300"
+                    >
+                      <Wand2 className="h-3 w-3 text-cyan-400" />
+                      {s.label}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
+
             <textarea
               id="service-input"
               rows={4}
               value={inputText}
               onChange={(e) => setInputText(e.target.value)}
               placeholder={
-                builtinMeta?.inputPlaceholder || "Enter request payload..."
+                builtinMeta?.inputPlaceholder || "Type or paste your input..."
               }
               className="w-full rounded-lg border border-zinc-800 bg-zinc-950 p-3 font-mono text-xs text-zinc-100 placeholder:text-zinc-600 focus:border-cyan-500/60 focus:outline-none"
             />
 
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-zinc-800 bg-zinc-950/70 p-2.5 text-xs">
-              <span className="text-zinc-400">Settlement mode:</span>
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => setPaymentMode("direct")}
-                  className={`rounded-md px-2.5 py-1 font-medium transition ${
-                    paymentMode === "direct"
-                      ? "bg-cyan-500/20 text-cyan-300 ring-1 ring-cyan-500/40"
-                      : "text-zinc-400 hover:text-zinc-200"
-                  }`}
-                >
-                  Direct Atomic (pay_direct)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPaymentMode("vault")}
-                  className={`rounded-md px-2.5 py-1 font-medium transition ${
-                    paymentMode === "vault"
-                      ? "bg-cyan-500/20 text-cyan-300 ring-1 ring-cyan-500/40"
-                      : "text-zinc-400 hover:text-zinc-200"
-                  }`}
-                >
-                  Prepaid Vault (pay_call)
-                </button>
-              </div>
-            </div>
-
-            <div className="mt-4 flex flex-wrap gap-2.5">
-              <button
-                type="button"
-                disabled={busy !== null || !inputText.trim()}
-                onClick={handleTriggerUnpaid}
-                className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-2.5 text-xs font-semibold text-amber-300 transition hover:bg-amber-500/20 disabled:opacity-40"
-              >
-                {busy === "unpaid" ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <ShieldAlert className="h-4 w-4" />
-                )}
-                Send Unpaid (Trigger 402)
-              </button>
-
+            <div className="mt-4 space-y-2.5">
               <button
                 type="button"
                 disabled={busy !== null || !inputText.trim()}
                 onClick={handleAutoPayRun}
-                className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-cyan-500 px-4 py-2.5 text-xs font-semibold text-zinc-950 transition hover:bg-cyan-400 disabled:opacity-40"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-cyan-500 px-4 py-3 text-sm font-semibold text-zinc-950 transition hover:bg-cyan-400 disabled:opacity-40"
               >
                 {busy === "paid" ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
                 ) : (
                   <Play className="h-4 w-4" />
                 )}
-                Auto-Pay ({stroopsToXlm(activePriceStroops)} XLM) &amp; Run
+                Pay {stroopsToXlm(activePriceStroops)} XLM &amp; Run API
               </button>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-400">
+                <span>
+                  Payment source:{" "}
+                  <strong className="text-zinc-200">
+                    {autoMode === "vault"
+                      ? "Prepaid Credits (auto)"
+                      : "Wallet Direct (auto)"}
+                  </strong>
+                </span>
+                <button
+                  type="button"
+                  disabled={busy !== null || !inputText.trim()}
+                  onClick={handleTriggerUnpaid}
+                  className="inline-flex items-center gap-1 text-amber-300 hover:text-amber-200 disabled:opacity-40"
+                >
+                  {busy === "unpaid" ? (
+                    <Loader2 className="h-3 w-3 animate-spin" />
+                  ) : (
+                    <ShieldAlert className="h-3 w-3" />
+                  )}
+                  Try without paying (see HTTP 402 block)
+                </button>
+              </div>
             </div>
 
             {statusLine && (
@@ -668,12 +667,12 @@ export function PlaygroundTab({
           </div>
         </div>
 
-        {/* Right: HTTP & On-Chain Inspector */}
+        {/* Right: Output & On-Chain Proof */}
         <div className="lg:col-span-6">
           <div className="flex h-full flex-col rounded-xl border border-zinc-800 bg-zinc-900/60 p-5">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-sm font-semibold text-zinc-100">
-                Live HTTP &amp; On-Chain Receipt Inspector
+                3. Result &amp; On-Chain Receipt
               </h2>
               {result && (
                 <div className="flex items-center gap-2">
@@ -705,9 +704,6 @@ export function PlaygroundTab({
                       </button>
                     </div>
                   )}
-                  <span className="font-mono text-[11px] text-zinc-400">
-                    {result.elapsedMs}ms
-                  </span>
                   <span
                     className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-mono text-xs font-semibold ${
                       result.status === 200
@@ -730,13 +726,17 @@ export function PlaygroundTab({
 
             {!result ? (
               <div className="flex flex-1 flex-col items-center justify-center rounded-lg border border-dashed border-zinc-800 bg-zinc-950/50 p-8 text-center">
-                <p className="text-sm font-medium text-zinc-300">
-                  Ready to run live on Stellar Testnet
+                <Sparkles className="mb-2 h-6 w-6 text-cyan-400" />
+                <p className="text-sm font-medium text-zinc-200">
+                  One click to see it work live
                 </p>
-                <p className="mt-1 max-w-sm text-xs text-zinc-500">
-                  Click <strong className="text-cyan-300">Run 1-Click End-to-End Demo</strong>{" "}
-                  above, or test <strong className="text-amber-300">Send Unpaid</strong> first
-                  to inspect the raw HTTP 402 payment challenge.
+                <p className="mt-1 max-w-sm text-xs text-zinc-400">
+                  Press{" "}
+                  <strong className="text-cyan-300">
+                    Pay {stroopsToXlm(activePriceStroops)} XLM &amp; Run API
+                  </strong>{" "}
+                  on the left. Your free Testnet wallet pays automatically and
+                  unlocks the result in ~5 seconds.
                 </p>
               </div>
             ) : (
@@ -745,10 +745,7 @@ export function PlaygroundTab({
                   <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2.5 text-xs">
                     <div className="flex items-center gap-2 text-emerald-200">
                       <CheckCircle2 className="h-4 w-4 text-emerald-400" />
-                      <span>
-                        Verified on Stellar Testnet (
-                        {result.usedMode === "vault" ? "pay_call" : "pay_direct"})
-                      </span>
+                      <span>Paid &amp; verified on Stellar Testnet</span>
                     </div>
                     <a
                       href={txExplorerUrl(result.txHash)}
@@ -756,7 +753,7 @@ export function PlaygroundTab({
                       rel="noreferrer"
                       className="inline-flex items-center gap-1 font-mono text-emerald-300 underline decoration-emerald-500/50 hover:text-emerald-200"
                     >
-                      {result.txHash.slice(0, 12)}...{result.txHash.slice(-8)}
+                      View Receipt
                       <ExternalLink className="h-3 w-3" />
                     </a>
                   </div>

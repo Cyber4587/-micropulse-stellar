@@ -51,7 +51,6 @@ export function WalletBar({
   const [vaultBusy, setVaultBusy] = useState<"deposit" | "withdraw" | null>(
     null
   );
-  const [depositXlm, setDepositXlm] = useState("2");
   const [vaultError, setVaultError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
@@ -66,21 +65,16 @@ export function WalletBar({
     setTimeout(() => setCopied(false), 1500);
   };
 
-  const handleDeposit = async () => {
+  const handleQuickDeposit = async (amountXlm: number) => {
     if (!wallet) return;
-    const amt = Number(depositXlm);
-    if (!Number.isFinite(amt) || amt <= 0) {
-      setVaultError("Enter a positive XLM amount.");
-      return;
-    }
     setVaultError(null);
     setVaultBusy("deposit");
     try {
-      const txHash = await depositToVault(wallet, xlmToStroops(amt));
-      onTxSuccess(`Deposited ${amt} XLM to Vault`, txHash);
+      const txHash = await depositToVault(wallet, xlmToStroops(amountXlm));
+      onTxSuccess(`Loaded ${amountXlm} XLM into Prepaid Vault`, txHash);
       await onRefresh();
     } catch (err) {
-      setVaultError(err instanceof Error ? err.message : "Deposit failed.");
+      setVaultError(err instanceof Error ? err.message : "Top-up failed.");
     } finally {
       setVaultBusy(null);
     }
@@ -89,16 +83,13 @@ export function WalletBar({
   const handleWithdrawDeposit = async () => {
     if (!wallet || !balances) return;
     const current = BigInt(balances.vaultStroops || "0");
-    if (current <= BigInt(0)) {
-      setVaultError("No prepaid vault balance to withdraw.");
-      return;
-    }
+    if (current <= BigInt(0)) return;
     setVaultError(null);
     setVaultBusy("withdraw");
     try {
       const txHash = await withdrawFromVault(wallet, current);
       onTxSuccess(
-        `Withdrew ${stroopsToXlm(current)} XLM from Vault`,
+        `Returned ${stroopsToXlm(current)} XLM to your wallet`,
         txHash
       );
       await onRefresh();
@@ -126,7 +117,7 @@ export function WalletBar({
               </span>
             </div>
             <div className="flex items-center gap-2 text-xs text-zinc-400">
-              <span>HTTP 402 Soroban Micropayments</span>
+              <span>Pay-Per-Call APIs on Soroban</span>
               {STELLAR_CONFIG.contractId && (
                 <a
                   href={contractExplorerUrl(STELLAR_CONFIG.contractId)}
@@ -134,10 +125,7 @@ export function WalletBar({
                   rel="noreferrer"
                   className="inline-flex items-center gap-1 text-cyan-400 hover:text-cyan-300"
                 >
-                  <span>
-                    {STELLAR_CONFIG.contractId.slice(0, 6)}...
-                    {STELLAR_CONFIG.contractId.slice(-4)}
-                  </span>
+                  <span>Contract</span>
                   <ExternalLink className="h-3 w-3" />
                 </a>
               )}
@@ -152,14 +140,16 @@ export function WalletBar({
                 type="button"
                 disabled={connecting}
                 onClick={onConnectDemo}
-                className="inline-flex items-center gap-2 rounded-lg bg-cyan-500 px-3.5 py-2 text-xs font-semibold text-zinc-950 transition hover:bg-cyan-400 disabled:opacity-50"
+                className="inline-flex items-center gap-2 rounded-lg bg-cyan-500 px-3.5 py-2 text-xs font-semibold text-zinc-950 transition hover:bg-cyan-400 disabled:opacity-60"
               >
                 {connecting ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
                 ) : (
                   <Sparkles className="h-3.5 w-3.5" />
                 )}
-                1-Click Testnet Wallet (Friendbot)
+                {connecting
+                  ? "Funding Free Testnet Wallet..."
+                  : "Get Free Testnet Wallet"}
               </button>
               <button
                 type="button"
@@ -168,27 +158,38 @@ export function WalletBar({
                 className="inline-flex items-center gap-2 rounded-lg border border-zinc-700 bg-zinc-900 px-3.5 py-2 text-xs font-medium text-zinc-200 transition hover:border-zinc-500 hover:bg-zinc-800 disabled:opacity-50"
               >
                 <Wallet className="h-3.5 w-3.5 text-cyan-400" />
-                Connect Freighter
+                Freighter
               </button>
             </>
           ) : (
             <div className="flex flex-wrap items-center gap-2">
+              {wallet.mode === "demo" && (
+                <button
+                  type="button"
+                  onClick={onConnectFreighter}
+                  className="hidden items-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 text-xs text-zinc-300 hover:border-zinc-700 hover:text-white sm:inline-flex"
+                >
+                  <Wallet className="h-3.5 w-3.5 text-cyan-400" />
+                  Switch to Freighter
+                </button>
+              )}
               <div className="flex items-center gap-2 rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-1.5 text-xs">
-                <span className="rounded bg-cyan-500/15 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-cyan-300">
-                  {wallet.mode === "demo" ? "Demo" : "Freighter"}
+                <span className="h-2 w-2 rounded-full bg-emerald-400" />
+                <span className="text-[11px] font-medium text-zinc-400">
+                  {wallet.mode === "demo" ? "Auto Testnet" : "Freighter"}
                 </span>
                 <a
                   href={accountExplorerUrl(wallet.address)}
                   target="_blank"
                   rel="noreferrer"
-                  className="font-mono text-zinc-200 hover:text-cyan-300"
+                  className="font-mono text-zinc-100 hover:text-cyan-300"
                 >
                   {shortAddr}
                 </a>
                 <button
                   type="button"
                   onClick={handleCopy}
-                  title="Copy address"
+                  title="Copy wallet address"
                   className="text-zinc-400 hover:text-zinc-200"
                 >
                   {copied ? (
@@ -213,7 +214,7 @@ export function WalletBar({
 
       {wallet && balances && (
         <div className="border-t border-zinc-800/70 bg-zinc-900/50">
-          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-2 sm:px-6">
             <div className="flex flex-wrap items-center gap-4 text-xs">
               <div>
                 <span className="text-zinc-400">Wallet: </span>
@@ -223,14 +224,14 @@ export function WalletBar({
               </div>
               <div className="h-3.5 w-px bg-zinc-800" />
               <div>
-                <span className="text-zinc-400">Vault Prepaid: </span>
+                <span className="text-zinc-400">Prepaid Credits: </span>
                 <span className="font-mono font-semibold text-cyan-300">
                   {stroopsToXlm(balances.vaultStroops)} XLM
                 </span>
               </div>
               <div className="h-3.5 w-px bg-zinc-800" />
               <div>
-                <span className="text-zinc-400">Provider Earnings: </span>
+                <span className="text-zinc-400">API Earnings: </span>
                 <span className="font-mono font-semibold text-emerald-300">
                   {stroopsToXlm(balances.earningsStroops)} XLM
                 </span>
@@ -238,39 +239,10 @@ export function WalletBar({
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <div className="flex items-center gap-1">
-                {["1", "5"].map((preset) => (
-                  <button
-                    key={preset}
-                    type="button"
-                    disabled={vaultBusy !== null}
-                    onClick={() => setDepositXlm(preset)}
-                    className={`rounded-md border px-2 py-1 font-mono text-[11px] transition ${
-                      depositXlm === preset
-                        ? "border-cyan-500/50 bg-cyan-500/15 text-cyan-300"
-                        : "border-zinc-800 bg-zinc-950 text-zinc-400 hover:text-zinc-200"
-                    }`}
-                  >
-                    {preset} XLM
-                  </button>
-                ))}
-              </div>
-              <div className="flex items-center overflow-hidden rounded-lg border border-zinc-700 bg-zinc-950">
-                <input
-                  type="number"
-                  min="0.1"
-                  step="0.5"
-                  value={depositXlm}
-                  onChange={(e) => setDepositXlm(e.target.value)}
-                  aria-label="Deposit amount in XLM"
-                  className="w-16 bg-transparent px-2 py-1 text-right font-mono text-xs text-zinc-100 focus:outline-none"
-                />
-                <span className="pr-2 text-[11px] text-zinc-500">XLM</span>
-              </div>
               <button
                 type="button"
                 disabled={vaultBusy !== null}
-                onClick={handleDeposit}
+                onClick={() => handleQuickDeposit(2)}
                 className="inline-flex items-center gap-1.5 rounded-lg bg-zinc-100 px-3 py-1.5 text-xs font-semibold text-zinc-950 transition hover:bg-white disabled:opacity-50"
               >
                 {vaultBusy === "deposit" ? (
@@ -278,24 +250,23 @@ export function WalletBar({
                 ) : (
                   <PlusCircle className="h-3.5 w-3.5" />
                 )}
-                Deposit to Vault
+                Quick Top-Up +2 XLM
               </button>
-              <button
-                type="button"
-                disabled={
-                  vaultBusy !== null ||
-                  BigInt(balances.vaultStroops || "0") <= BigInt(0)
-                }
-                onClick={handleWithdrawDeposit}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-xs font-medium text-zinc-200 transition hover:bg-zinc-800 disabled:opacity-40"
-              >
-                {vaultBusy === "withdraw" ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                ) : (
-                  <ArrowDownToLine className="h-3.5 w-3.5" />
-                )}
-                Withdraw Unused
-              </button>
+              {BigInt(balances.vaultStroops || "0") > BigInt(0) && (
+                <button
+                  type="button"
+                  disabled={vaultBusy !== null}
+                  onClick={handleWithdrawDeposit}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-xs font-medium text-zinc-200 transition hover:bg-zinc-800 disabled:opacity-40"
+                >
+                  {vaultBusy === "withdraw" ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <ArrowDownToLine className="h-3.5 w-3.5" />
+                  )}
+                  Cash Out Credits
+                </button>
+              )}
             </div>
           </div>
           {vaultError && (
