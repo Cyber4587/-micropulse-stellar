@@ -80,19 +80,23 @@ export async function createDemoTestnetWallet(): Promise<ConnectedWallet> {
   let lastErr: Error | null = null;
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
-      const res = await fetch(
-        `${STELLAR_CONFIG.friendbotUrl}?addr=${encodeURIComponent(publicKey)}`
-      );
+      // Use same-origin server proxy to avoid browser CORS / extension blockers
+      const res = await fetch("/api/friendbot", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ address: publicKey }),
+      });
       if (res.ok) {
         lastErr = null;
         break;
       }
-      lastErr = new Error(`Friendbot returned HTTP ${res.status}`);
+      const errData = (await res.json().catch(() => ({}))) as { error?: string };
+      lastErr = new Error(errData.error || `Friendbot returned HTTP ${res.status}`);
     } catch (err) {
       lastErr =
-        err instanceof Error ? err : new Error("Network error calling Friendbot");
+        err instanceof Error ? err : new Error("Network error funding wallet");
     }
-    await new Promise((r) => setTimeout(r, 1200 * (attempt + 1)));
+    await new Promise((r) => setTimeout(r, 1000 * (attempt + 1)));
   }
 
   if (lastErr) {
