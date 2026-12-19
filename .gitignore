@@ -19,7 +19,9 @@ contracts/**/target/
 web/.env
 web/.env.local
 
-# Logs & OS
+# Logs, media & OS
 *.log
+*.webm
+*.mp4
 .DS_Store
 Thumbs.db

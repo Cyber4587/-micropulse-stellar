@@ -178,8 +178,29 @@ export default function HomePage() {
 
       <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
         {walletError && (
-          <div className="mb-6 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-xs text-rose-200">
-            {walletError}
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-xs text-rose-200">
+            <span>{walletError}</span>
+            <div className="flex items-center gap-3">
+              {walletError.toLowerCase().includes("freighter") && (
+                <a
+                  href="https://www.freighter.app/"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-cyan-500 px-3 py-1.5 font-semibold text-zinc-950 transition hover:bg-cyan-400"
+                >
+                  Download Freighter
+                  <ExternalLink className="h-3 w-3" />
+                </a>
+              )}
+              <button
+                type="button"
+                onClick={() => setWalletError(null)}
+                aria-label="Dismiss wallet error"
+                className="text-rose-300/70 hover:text-rose-100"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
           </div>
         )}
 
