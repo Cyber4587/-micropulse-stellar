@@ -3,6 +3,17 @@
 > Built for **Stellar Hacks: Full Orbit** (December 2026)  
 > **Live Demo:** [https://micropulse-stellar.vercel.app](https://micropulse-stellar.vercel.app)
 
+![MicroPulse Cover](submission-images/00-cover-thumbnail.png)
+
+### Visual Walkthrough
+| HTTP 402 Paywall | Verified On-Chain 200 OK |
+| :---: | :---: |
+| ![HTTP 402 Challenge](submission-images/02-http-402-challenge.png) | ![Verified 200 OK](submission-images/03-verified-200-receipt.png) |
+
+| Provider Studio | 4-Step Architecture |
+| :---: | :---: |
+| ![Provider Studio](submission-images/04-provider-studio.png) | ![Architecture](submission-images/05-architecture-flow.png) |
+
 **MicroPulse** is a working **HTTP 402 ("Payment Required") micropayment protocol** for indie APIs and AI agents powered by **Stellar Soroban**.
 
 Traditional payment rails (e.g., Stripe at `$0.30 + 2.9%`) make `$0.001–$0.01` per-request billing economically impossible. MicroPulse pairs standard HTTP `402` challenges with a non-custodial **Soroban Metering Vault** so any developer or AI agent can pay fractions of a cent per API call with ~5-second finality and verifiable on-chain receipts.
