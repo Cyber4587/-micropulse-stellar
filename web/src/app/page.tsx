@@ -264,19 +264,31 @@ export default function HomePage() {
             <div className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-4">
               <div className="text-xs text-zinc-400">On-Chain Services</div>
               <div className="mt-1 font-mono text-2xl font-bold text-white">
-                {stats.totalServices}
+                {loadingProtocol && stats.totalServices === 0 ? (
+                  <span className="inline-block h-7 w-10 animate-pulse rounded bg-zinc-800" />
+                ) : (
+                  stats.totalServices
+                )}
               </div>
             </div>
             <div className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-4">
               <div className="text-xs text-zinc-400">Verified Paid Calls</div>
               <div className="mt-1 font-mono text-2xl font-bold text-cyan-300">
-                {stats.totalCalls}
+                {loadingProtocol && stats.totalCalls === "0" ? (
+                  <span className="inline-block h-7 w-12 animate-pulse rounded bg-zinc-800" />
+                ) : (
+                  stats.totalCalls
+                )}
               </div>
             </div>
             <div className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-4">
               <div className="text-xs text-zinc-400">Protocol Volume</div>
               <div className="mt-1 font-mono text-2xl font-bold text-emerald-300">
-                {stroopsToXlm(stats.totalVolumeStroops)} XLM
+                {loadingProtocol && stats.totalVolumeStroops === "0" ? (
+                  <span className="inline-block h-7 w-20 animate-pulse rounded bg-zinc-800" />
+                ) : (
+                  `${stroopsToXlm(stats.totalVolumeStroops)} XLM`
+                )}
               </div>
             </div>
             <div className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-4">

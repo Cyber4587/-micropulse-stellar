@@ -11,6 +11,7 @@ import {
   scValToNative,
 } from "@stellar/stellar-sdk";
 import {
+  getNetwork,
   isConnected,
   requestAccess,
   signTransaction as freighterSignTransaction,
@@ -120,7 +121,14 @@ export async function connectFreighterWallet(): Promise<ConnectedWallet> {
   const conn = await isConnected();
   if (!conn.isConnected) {
     throw new Error(
-      "Freighter wallet extension not detected. Install Freighter or use the 1-Click Testnet Demo Wallet."
+      "Freighter wallet extension not detected. Install Freighter or use the Auto Testnet wallet."
+    );
+  }
+
+  const net = await getNetwork();
+  if (net.network && net.network.toUpperCase() !== "TESTNET") {
+    throw new Error(
+      `Freighter is currently set to ${net.network}. Please switch Freighter to TESTNET in the extension settings and try again.`
     );
   }
 

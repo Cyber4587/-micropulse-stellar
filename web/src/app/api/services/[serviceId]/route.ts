@@ -150,7 +150,14 @@ async function runStellarAccountScan(addressInput: string) {
   }
 
   const horizon = getHorizonServer();
-  const account = await horizon.loadAccount(addr);
+  let account;
+  try {
+    account = await horizon.loadAccount(addr);
+  } catch {
+    throw new Error(
+      `Account ${addr.slice(0, 6)}...${addr.slice(-4)} was not found on Stellar Testnet (not funded yet). Try GB5YZN4SM72CG373ASYFFXD26H33OWWT33P2AZXKZRK35E5SHGA5UAHX or your connected Testnet wallet.`
+    );
+  }
   const opsPage = await horizon
     .operations()
     .forAccount(addr)
@@ -252,8 +259,13 @@ export async function POST(
     );
   }
 
-  // Verify real on-chain Stellar Testnet payment receipt
-  const verification = await verifyPaymentTransaction(txHash, serviceId);
+  // Verify real on-chain Stellar Testnet payment receipt (including minimum price check)
+  const expectedPrice = await getExpectedServicePrice(serviceId);
+  const verification = await verifyPaymentTransaction(
+    txHash,
+    serviceId,
+    expectedPrice
+  );
   if (!verification.ok) {
     return NextResponse.json(
       { error: verification.error },

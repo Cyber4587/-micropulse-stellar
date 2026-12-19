@@ -25,13 +25,18 @@ const res = await micropulseFetch(
 
 console.log(res.txHash, res.data);`;
 
+  const baseUrl =
+    typeof window !== "undefined"
+      ? window.location.origin
+      : "https://micropulse-stellar.vercel.app";
+
   const curlSnippet = `# 1. Trigger HTTP 402 Payment Required challenge
-curl -i -X POST http://localhost:3000/api/services/ai_sum \\
+curl -i -X POST ${baseUrl}/api/services/ai_sum \\
   -H "Content-Type: application/json" \\
   -d '{"input":"Stellar Soroban makes sub-cent API micropayments possible."}'
 
 # 2. Retry with a verified Stellar Testnet Soroban pay_call / pay_direct tx hash
-curl -X POST http://localhost:3000/api/services/ai_sum \\
+curl -X POST ${baseUrl}/api/services/ai_sum \\
   -H "Content-Type: application/json" \\
   -H "X-MicroPulse-Tx: <YOUR_STELLAR_TESTNET_TX_HASH>" \\
   -d '{"input":"Stellar Soroban makes sub-cent API micropayments possible."}'`;

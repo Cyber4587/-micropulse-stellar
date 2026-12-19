@@ -159,7 +159,8 @@ export async function getExpectedServicePrice(
  */
 export async function verifyPaymentTransaction(
   txHash: string,
-  expectedServiceId: string
+  expectedServiceId: string,
+  minCostStroops = 1
 ): Promise<
   | { ok: true; receipt: VerifiedPaymentReceipt }
   | { ok: false; status: number; error: string }
@@ -252,7 +253,13 @@ export async function verifyPaymentTransaction(
         // Tuple emitted by contract: (payer, service_id, units, total_cost)
         if (Array.isArray(data) && data.length >= 4) {
           const [payer, serviceId, units, totalCost] = data;
-          if (String(serviceId) === expectedServiceId) {
+          const paidUnits = Number(units);
+          const paidStroops = BigInt(String(totalCost));
+          if (
+            String(serviceId) === expectedServiceId &&
+            paidUnits >= 1 &&
+            paidStroops >= BigInt(minCostStroops)
+          ) {
             consumedTxHashes.add(normalizedHash);
             return {
               ok: true,
@@ -260,8 +267,8 @@ export async function verifyPaymentTransaction(
                 txHash: normalizedHash,
                 payer: String(payer),
                 serviceId: String(serviceId),
-                units: Number(units),
-                costStroops: String(totalCost),
+                units: paidUnits,
+                costStroops: paidStroops.toString(),
                 ledger: Number(txResp.ledger ?? 0),
                 explorerUrl: txExplorerUrl(normalizedHash),
               },
