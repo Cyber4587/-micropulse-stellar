@@ -3,12 +3,10 @@
 import {
   Address,
   Contract,
-  Horizon,
   Keypair,
   TransactionBuilder,
   nativeToScVal,
   rpc,
-  scValToNative,
 } from "@stellar/stellar-sdk";
 import {
   getNetwork,
@@ -34,12 +32,15 @@ export interface WalletBalances {
 
 const DEMO_STORAGE_KEY = "micropulse_testnet_demo_wallet_v1";
 
-function getRpcServer(): rpc.Server {
-  return new rpc.Server(STELLAR_CONFIG.sorobanRpcUrl);
+function getRpcUrl(): string {
+  if (typeof window !== "undefined") {
+    return `${window.location.origin}/api/soroban-rpc`;
+  }
+  return STELLAR_CONFIG.sorobanRpcUrl;
 }
 
-function getHorizonServer(): Horizon.Server {
-  return new Horizon.Server(STELLAR_CONFIG.horizonUrl);
+function getRpcServer(): rpc.Server {
+  return new rpc.Server(getRpcUrl(), { allowHttp: true });
 }
 
 export function loadSavedDemoWallet(): ConnectedWallet | null {
@@ -152,65 +153,19 @@ export async function connectFreighterWallet(): Promise<ConnectedWallet> {
 export async function fetchWalletBalances(
   address: string
 ): Promise<WalletBalances> {
-  const horizon = getHorizonServer();
-  let xlmWallet = "0";
-  try {
-    const acct = await horizon.loadAccount(address);
-    const native = acct.balances.find((b) => b.asset_type === "native");
-    if (native && "balance" in native) {
-      xlmWallet = Number(native.balance).toFixed(2);
-    }
-  } catch {
-    xlmWallet = "0";
+  const res = await fetch(
+    `/api/wallet-balance?address=${encodeURIComponent(address)}`,
+    { cache: "no-store" }
+  );
+  if (!res.ok) {
+    return { xlmWallet: "0", vaultStroops: "0", earningsStroops: "0" };
   }
-
-  if (!STELLAR_CONFIG.contractId) {
-    return { xlmWallet, vaultStroops: "0", earningsStroops: "0" };
-  }
-
-  const server = getRpcServer();
-  const contract = new Contract(STELLAR_CONFIG.contractId);
-  const account = await server.getAccount(address);
-
-  const [balSim, earnSim] = await Promise.all([
-    server.simulateTransaction(
-      new TransactionBuilder(account, {
-        fee: "100",
-        networkPassphrase: STELLAR_CONFIG.networkPassphrase,
-      })
-        .addOperation(
-          contract.call("get_user_balance", Address.fromString(address).toScVal())
-        )
-        .setTimeout(30)
-        .build()
-    ),
-    server.simulateTransaction(
-      new TransactionBuilder(account, {
-        fee: "100",
-        networkPassphrase: STELLAR_CONFIG.networkPassphrase,
-      })
-        .addOperation(
-          contract.call(
-            "get_provider_earnings",
-            Address.fromString(address).toScVal()
-          )
-        )
-        .setTimeout(30)
-        .build()
-    ),
-  ]);
-
-  let vaultStroops = "0";
-  if (rpc.Api.isSimulationSuccess(balSim) && balSim.result) {
-    vaultStroops = String(scValToNative(balSim.result.retval));
-  }
-
-  let earningsStroops = "0";
-  if (rpc.Api.isSimulationSuccess(earnSim) && earnSim.result) {
-    earningsStroops = String(scValToNative(earnSim.result.retval));
-  }
-
-  return { xlmWallet, vaultStroops, earningsStroops };
+  const data = (await res.json()) as Partial<WalletBalances>;
+  return {
+    xlmWallet: data.xlmWallet ?? "0",
+    vaultStroops: data.vaultStroops ?? "0",
+    earningsStroops: data.earningsStroops ?? "0",
+  };
 }
 
 async function signAndSubmitContractCall(
@@ -271,9 +226,9 @@ async function signAndSubmitContractCall(
     );
   }
 
-  // Poll via JSON-RPC directly (resilient across Protocol 23+ TransactionMetaV4)
+  // Poll via same-origin JSON-RPC proxy (resilient across Protocol 23+ TransactionMetaV4 & browser networks)
   for (let i = 0; i < 30; i++) {
-    const pollRes = await fetch(STELLAR_CONFIG.sorobanRpcUrl, {
+    const pollRes = await fetch(getRpcUrl(), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
